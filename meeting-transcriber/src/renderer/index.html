@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meeting Transcriber</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 20px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      padding: 24px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .config-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.5);
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.5);
+    }
+
+    select option {
+      background: #764ba2;
+      color: #fff;
+    }
+
+    .audio-sources {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+      text-align: center;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status.recording {
+      background: rgba(76, 175, 80, 0.3);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .status.error {
+      background: rgba(244, 67, 54, 0.3);
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      flex: 1;
+      padding: 14px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-danger {
+      background: rgba(244, 67, 54, 0.8);
+    }
+
+    .btn-danger:hover {
+      background: rgba(244, 67, 54, 1);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .info-box {
+      font-size: 12px;
+      padding: 10px;
+      background: rgba(33, 150, 243, 0.2);
+      border-radius: 6px;
+      border-left: 3px solid #2196F3;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🎙️ Meeting Transcriber</h1>
+    <p class="subtitle">Real-time Serbian transcription</p>
+  </div>
+
+  <div class="container">
+    <div class="config-section">
+      <div>
+        <label for="apiKey">Soniox API Key</label>
+        <input type="password" id="apiKey" placeholder="Enter your Soniox API key">
+      </div>
+
+      <div>
+        <label for="language">Language</label>
+        <select id="language">
+          <option value="sr">Serbian (Српски)</option>
+          <option value="en">English</option>
+          <option value="hr">Croatian</option>
+          <option value="bs">Bosnian</option>
+        </select>
+      </div>
+
+      <div class="audio-sources">
+        <label>Audio Sources</label>
+        <div class="checkbox-group">
+          <input type="checkbox" id="useMicrophone" checked>
+          <label for="useMicrophone">Microphone</label>
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" id="useSystemAudio">
+          <label for="useSystemAudio">System Audio (Linux)</label>
+        </div>
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" id="enableDiarization" checked>
+        <label for="enableDiarization">Enable Speaker Diarization</label>
+      </div>
+    </div>
+
+    <div class="info-box">
+      ℹ️ System audio requires PulseAudio/PipeWire on Linux. Make sure to configure a monitor source.
+    </div>
+
+    <div class="status" id="status">Ready to start</div>
+
+    <div class="buttons">
+      <button id="startBtn" class="btn-primary">Start Recording</button>
+      <button id="stopBtn" class="btn-danger" disabled>Stop</button>
+    </div>
+
+    <div class="buttons">
+      <button id="showTranscriptBtn" class="btn-secondary">Show Transcript Window</button>
+      <button id="saveBtn" class="btn-secondary" disabled>Save Transcript</button>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

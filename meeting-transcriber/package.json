@@ -1,0 +1,19 @@
+{
+  "name": "meeting-transcriber",
+  "version": "1.0.0",
+  "description": "Real-time meeting transcription app with Serbian language support",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev"
+  },
+  "keywords": ["transcription", "soniox", "electron", "serbian", "meeting"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.14.2"
+  },
+  "devDependencies": {
+    "electron": "^27.0.0"
+  }
+}
