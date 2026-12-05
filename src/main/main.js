@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -18,6 +18,7 @@ function createMainWindow() {
     }
   });
 
+  mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.loadFile(path.join(__dirname, '../renderer/index.html'));
   
   if (process.argv.includes('--dev')) {
@@ -43,6 +44,7 @@ function createTranscriptWindow() {
     }
   });
 
+  transcriptWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   transcriptWindow.loadFile(path.join(__dirname, '../renderer/transcript.html'));
   
   if (process.argv.includes('--dev')) {
@@ -97,7 +99,15 @@ ipcMain.handle('save-transcript', async (event, content) => {
   return { success: false, error: 'Cancelled' };
 });
 
-app.whenReady().then(createMainWindow);
+// Grant only what the app needs: audio input and copying the transcript
+const ALLOWED_PERMISSIONS = new Set(['media', 'clipboard-sanitized-write']);
+
+app.whenReady().then(() => {
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(ALLOWED_PERMISSIONS.has(permission));
+  });
+  createMainWindow();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
