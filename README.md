@@ -6,6 +6,15 @@ A desktop app (Electron) for live meeting transcription with speaker labels, in 
 
 ## How it works
 
+```mermaid
+flowchart LR
+    MIC["Microphone"] --> MIX["Web Audio<br/>mix, 16 kHz mono,<br/>16-bit PCM"]
+    SYS["System audio<br/>(Monitor of …)"] --> MIX
+    MIX -->|WebSocket| S["Soniox<br/>real-time STT"]
+    S -->|tokens| TM["Transcript model<br/>final: speaker turns<br/>non-final: interim"]
+    TM -->|Electron IPC| W["Transcript window<br/>copy or save"]
+```
+
 1. The main window captures audio with the Web Audio API at 16 kHz mono. When both sources are selected, it mixes them, and it converts the signal to 16-bit PCM.
 2. The PCM chunks go over a WebSocket to the [Soniox real-time API](https://docs.soniox.com/api-reference/stt/websocket-api), with the language from the dropdown as a hint and optional speaker diarization.
 3. Soniox answers with tokens. Final tokens are appended to the current speaker's turn. Non-final ones are shown as interim text until they settle ([`transcript-model.js`](src/renderer/transcript-model.js)).
