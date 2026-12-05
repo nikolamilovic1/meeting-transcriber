@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src wss://stt-rt.soniox.com">
   <title>Meeting Transcriber</title>
   <style>
     * {
@@ -191,8 +192,8 @@
 </head>
 <body>
   <div class="header">
-    <h1>🎙️ Meeting Transcriber</h1>
-    <p class="subtitle">Real-time Serbian transcription</p>
+    <h1>Meeting Transcriber</h1>
+    <p class="subtitle">Live transcription with speaker labels</p>
   </div>
 
   <div class="container">
@@ -231,7 +232,7 @@
     </div>
 
     <div class="info-box">
-      ℹ️ System audio requires PulseAudio/PipeWire on Linux. Make sure to configure a monitor source.
+      System audio uses the "Monitor of ..." input that PulseAudio/PipeWire provide on Linux. With both sources checked, they are mixed.
     </div>
 
     <div class="status" id="status">Ready to start</div>
@@ -247,6 +248,7 @@
     </div>
   </div>
 
+  <script src="transcript-model.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

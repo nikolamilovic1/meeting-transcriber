@@ -1,142 +1,93 @@
-// Transcript window logic
+// Transcript window: shows finalized speaker turns and the text that is still being recognized.
 class TranscriptWindow {
   constructor() {
-    this.transcriptContainer = document.getElementById('transcriptContainer');
+    this.container = document.getElementById('transcriptContainer');
     this.clearBtn = document.getElementById('clearBtn');
     this.copyBtn = document.getElementById('copyBtn');
-    this.entries = [];
-    this.lastPartialIndex = -1;
-    
-    this.initListeners();
+    this.segments = []; // by index, as sent by the main window
+    this.segmentEls = [];
+    this.interimEl = null;
+
+    window.electronAPI.onTranscriptUpdate((update) => this.render(update));
+    window.electronAPI.onClearTranscript(() => this.clear());
+    this.clearBtn.addEventListener('click', () => this.clear());
+    this.copyBtn.addEventListener('click', () => this.copyToClipboard());
   }
 
-  initListeners() {
-    window.electronAPI.onTranscriptUpdate((data) => {
-      this.addTranscript(data);
-    });
+  render({ changed, interim }) {
+    this.container.querySelector('.empty-state')?.remove();
 
-    window.electronAPI.onClearTranscript(() => {
-      this.clear();
-    });
-
-    this.clearBtn.addEventListener('click', () => {
-      this.clear();
-    });
-
-    this.copyBtn.addEventListener('click', () => {
-      this.copyToClipboard();
-    });
-  }
-
-  addTranscript(data) {
-    // Remove empty state if it exists
-    const emptyState = this.transcriptContainer.querySelector('.empty-state');
-    if (emptyState) {
-      emptyState.remove();
+    for (const segment of changed) {
+      this.segments[segment.index] = segment;
+      let el = this.segmentEls[segment.index];
+      if (!el) {
+        el = this.createEntry();
+        this.container.insertBefore(el, this.interimEl); // before the interim line, or at the end
+        this.segmentEls[segment.index] = el;
+      }
+      this.fill(el, segment);
     }
 
-    const { speaker, text, timestamp, isFinal } = data;
-
-    if (!isFinal) {
-      // Update or create partial transcript
-      if (this.lastPartialIndex >= 0) {
-        const lastEntry = this.transcriptContainer.children[this.lastPartialIndex];
-        if (lastEntry && lastEntry.classList.contains('partial')) {
-          // Update existing partial
-          const textDiv = lastEntry.querySelector('.text');
-          if (textDiv) {
-            textDiv.textContent = text;
-          }
-          return;
-        }
+    if (interim) {
+      if (!this.interimEl) {
+        this.interimEl = this.createEntry();
+        this.interimEl.classList.add('partial');
+        this.container.appendChild(this.interimEl);
       }
-
-      // Create new partial entry
-      const entry = this.createTranscriptEntry(speaker, text, timestamp, false);
-      this.transcriptContainer.appendChild(entry);
-      this.lastPartialIndex = this.transcriptContainer.children.length - 1;
-    } else {
-      // Final transcript
-      if (this.lastPartialIndex >= 0) {
-        // Remove partial if it exists
-        const lastEntry = this.transcriptContainer.children[this.lastPartialIndex];
-        if (lastEntry && lastEntry.classList.contains('partial')) {
-          lastEntry.remove();
-        }
-        this.lastPartialIndex = -1;
-      }
-
-      // Add final entry
-      const entry = this.createTranscriptEntry(speaker, text, timestamp, true);
-      this.transcriptContainer.appendChild(entry);
-      this.entries.push({ speaker, text, timestamp });
+      this.fill(this.interimEl, { ...interim, time: '' });
+    } else if (this.interimEl) {
+      this.interimEl.remove();
+      this.interimEl = null;
     }
-
-    // Auto-scroll to bottom
-    this.scrollToBottom();
+    this.container.scrollTop = this.container.scrollHeight;
   }
 
-  createTranscriptEntry(speaker, text, timestamp, isFinal) {
+  createEntry() {
     const entry = document.createElement('div');
     entry.className = 'transcript-entry';
-    if (!isFinal) {
-      entry.classList.add('partial');
-    }
-
-    const speakerDiv = document.createElement('div');
-    speakerDiv.className = 'speaker';
-    speakerDiv.innerHTML = `${speaker} <span class="timestamp">${timestamp}</span>`;
-
-    const textDiv = document.createElement('div');
-    textDiv.className = 'text';
-    textDiv.textContent = text;
-
-    entry.appendChild(speakerDiv);
-    entry.appendChild(textDiv);
-
+    const speaker = document.createElement('div');
+    speaker.className = 'speaker';
+    const name = document.createElement('span');
+    const time = document.createElement('span');
+    time.className = 'timestamp';
+    speaker.append(name, ' ', time);
+    const text = document.createElement('div');
+    text.className = 'text';
+    entry.append(speaker, text);
     return entry;
   }
 
-  scrollToBottom() {
-    this.transcriptContainer.scrollTop = this.transcriptContainer.scrollHeight;
+  fill(el, { speaker, text, time }) {
+    // textContent, not innerHTML: transcript text comes from the network
+    const [name, , stamp] = el.querySelector('.speaker').childNodes;
+    name.textContent = speakerLabel(speaker);
+    stamp.textContent = time || '';
+    el.querySelector('.text').textContent = text;
   }
 
   clear() {
-    this.entries = [];
-    this.lastPartialIndex = -1;
-    this.transcriptContainer.innerHTML = `
+    this.segments = [];
+    this.segmentEls = [];
+    this.interimEl = null;
+    this.container.innerHTML = `
       <div class="empty-state">
-        <div class="empty-state-icon">🎙️</div>
         <div class="empty-state-text">Transcript cleared</div>
-        <div class="empty-state-subtext">Start recording to see new transcriptions</div>
-      </div>
-    `;
+        <div class="empty-state-subtext">New speech will appear here</div>
+      </div>`;
   }
 
   copyToClipboard() {
-    if (this.entries.length === 0) {
-      return;
-    }
-
-    let text = '';
-    this.entries.forEach(entry => {
-      text += `[${entry.timestamp}] ${entry.speaker}:\n${entry.text}\n\n`;
-    });
-
+    const text = this.segments
+      .filter(Boolean)
+      .map((s) => `[${s.time}] ${speakerLabel(s.speaker)}:\n${s.text.trim()}\n`)
+      .join('\n');
+    if (!text) return;
     navigator.clipboard.writeText(text).then(() => {
-      // Show feedback
-      const originalText = this.copyBtn.textContent;
-      this.copyBtn.textContent = '✓ Copied!';
-      setTimeout(() => {
-        this.copyBtn.textContent = originalText;
-      }, 2000);
-    }).catch(err => {
-      console.error('Failed to copy:', err);
-    });
+      const original = this.copyBtn.textContent;
+      this.copyBtn.textContent = 'Copied';
+      setTimeout(() => { this.copyBtn.textContent = original; }, 2000);
+    }).catch((err) => console.error('Failed to copy:', err));
   }
 }
 
-// Initialize when DOM is ready
-document.addEventListener('DOMContentLoaded', () => {
-  new TranscriptWindow();
-});
+document.addEventListener('DOMContentLoaded', () => new TranscriptWindow());

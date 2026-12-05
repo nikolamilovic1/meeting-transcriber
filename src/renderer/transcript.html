@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
   <title>Live Transcript</title>
   <style>
     * {
@@ -154,7 +155,7 @@
 </head>
 <body>
   <div class="header">
-    <h2>📝 Live Transcript</h2>
+    <h2>Live Transcript</h2>
     <div class="header-controls">
       <button class="header-btn" id="clearBtn">Clear</button>
       <button class="header-btn" id="copyBtn">Copy All</button>
@@ -163,12 +164,12 @@
 
   <div class="transcript-container" id="transcriptContainer">
     <div class="empty-state">
-      <div class="empty-state-icon">🎙️</div>
       <div class="empty-state-text">Waiting for transcription...</div>
       <div class="empty-state-subtext">Start recording in the main window</div>
     </div>
   </div>
 
+  <script src="transcript-model.js"></script>
   <script src="transcript.js"></script>
 </body>
 </html>
