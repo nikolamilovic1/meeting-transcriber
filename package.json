@@ -1,19 +1,24 @@
 {
   "name": "meeting-transcriber",
-  "version": "1.0.0",
-  "description": "Real-time meeting transcription app with Serbian language support",
+  "version": "1.1.0",
+  "description": "Desktop app for live meeting transcription with speaker labels, in Serbian, Croatian, Bosnian or English (Electron + Soniox)",
   "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
-    "dev": "electron . --dev"
+    "dev": "electron . --dev",
+    "test": "node --test"
   },
-  "keywords": ["transcription", "soniox", "electron", "serbian", "meeting"],
-  "author": "",
+  "keywords": [
+    "transcription",
+    "speech-to-text",
+    "speaker-diarization",
+    "soniox",
+    "electron",
+    "serbian"
+  ],
+  "author": "Nikola Milović",
   "license": "MIT",
-  "dependencies": {
-    "ws": "^8.14.2"
-  },
   "devDependencies": {
-    "electron": "^27.0.0"
+    "electron": "^45.6.1"
   }
 }
